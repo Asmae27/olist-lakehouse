@@ -82,6 +82,29 @@ services:
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     volumes:
       - kafka_data:/var/lib/kafka/data
+  connect:
+    image: quay.io/debezium/connect:3.6.2.Final
+    container_name: connect
+    depends_on:
+      kafka:
+        condition: service_started
+      source-db:
+        condition: service_healthy
+    ports:
+      - "8083:8083"   # API REST de Kafka Connect
+    environment:
+      BOOTSTRAP_SERVERS: kafka:19092
+      GROUP_ID: olist-connect
+      # Kafka Connect garde son état (config, offsets lus, statuts) dans 3 topics Kafka.
+      CONFIG_STORAGE_TOPIC: connect_configs
+      OFFSET_STORAGE_TOPIC: connect_offsets
+      STATUS_STORAGE_TOPIC: connect_statuses
+      # Un seul broker : le facteur de réplication par défaut (3) ferait échouer le démarrage.
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx768m"   # limite la mémoire prise sur ta machine
+    restart: on-failure
 
 volumes:
   minio_data:
